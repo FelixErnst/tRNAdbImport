@@ -4,7 +4,7 @@
 #' @author Felix G M Ernst [aut]
 #' 
 #' @description
-#' The tRNAdb and mttRNAdb (Jühling et al. 2009) is a compilation of tRNA 
+#' The tRNAdb (Jühling et al. 2009) is a compilation of tRNA 
 #' sequences and tRNA genes. It is a follow up version of the database of 
 #' Sprinzl et al. 2005.
 #' 
@@ -23,7 +23,7 @@
 #' 2009: compilation of tRNA sequences and tRNA genes." Nucleic Acids Research, 
 #' Volume 37 (suppl_1): D159–162. doi:10.1093/nar/gkn772.
 #' 
-#' @docType package
+#' _PACKAGE
 #' @name tRNAdbImport
 NULL
 

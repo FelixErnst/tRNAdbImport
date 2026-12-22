@@ -2,19 +2,14 @@
 % Please edit documentation in R/tRNAdbImport-open.R
 \name{open_tdbID}
 \alias{open_tdbID}
-\alias{open_mtdbID}
 \title{Open a tRNA db entry in a browser}
 \usage{
 open_tdbID(tdbID, dbURL = TRNA_DB_URL)
-
-open_mtdbID(mtdbID, dbURL = TRNA_DB_URL_MT)
 }
 \arguments{
 \item{tdbID}{a tRNA db}
 
 \item{dbURL}{the URL for the tRNAdb}
-
-\item{mtdbID}{a mtRNA db}
 }
 \value{
 opens a window in a default browser for tRNAdb entry selected
@@ -27,6 +22,5 @@ the entry right away without a session ID. open twice upon first use.
 \examples{
 if(interactive()){
   open_tdbID("tdbD00000785")
-  open_mtdbID("mtdbD00000907")
 }
 }

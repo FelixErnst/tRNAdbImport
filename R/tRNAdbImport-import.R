@@ -2,8 +2,7 @@
 NULL
 
 #' @name import.tRNAdb
-#' @aliases import.tRNAdb import.mttRNAdb import.tRNAdb.id import.mttRNAdb.id
-#' import.tRNAdb.blast import.mttRNAdb.blast tRNAdb2GFF
+#' @aliases import.tRNAdb import.tRNAdb.id import.tRNAdb.blast tRNAdb2GFF
 #' 
 #' @title Importing information from the tRNA db as GRanges object
 #' 
@@ -46,18 +45,14 @@ NULL
 #' import.tRNAdb.id(tdbID = "tdbD00000785")
 #' import.tRNAdb.blast(blastSeq =
 #' "GCGGATTTAGCTCAGTTGGGAGAGCGCCAGACTGAAGATCTGGAGGTCCTGTGTTCGATCCACAGAATTCGCA")
-#' import.mttRNAdb(organism = "Bos taurus",
-#'                 aminoacids = c("Phe","Ala"))
-#' import.mttRNAdb.id(mtdbID = "mtdbD00000900")
+#' #import.mttRNAdb(organism = "Bos taurus",
+#' #                aminoacids = c("Phe","Ala"))
+#' #import.mttRNAdb.id(mtdbID = "mtdbD00000900")
 NULL
 
 #' @rdname import.tRNAdb
 #' @export
-TRNA_DB_URL <- "http://trna.bioinf.uni-leipzig.de/"
-#' @rdname import.tRNAdb
-#' @export
-TRNA_DB_URL_MT <- "http://mttrna.bioinf.uni-leipzig.de/mt"
-
+TRNA_DB_URL <- "https://tdb.bioinf.uni-leipzig.de/"
 
 .assemble_args_for_tRNA_db_search <- 
 function(organism, strain, taxonomyID, aminoacids, anticodons, sequences,
@@ -158,17 +153,6 @@ import.tRNAdb.id <- function(tdbID, database = c("DNA", "RNA"),
 
 #' @rdname import.tRNAdb
 #' @export
-import.mttRNAdb.id <- function(mtdbID, dbURL = TRNA_DB_URL_MT,
-                               verbose = FALSE){
-  import.tRNAdb.id(tdbID = mtdbID,
-                   database = NA_character_,
-                   origin = NA_character_,
-                   dbURL = dbURL,
-                   verbose = verbose)
-}
-
-#' @rdname import.tRNAdb
-#' @export
 import.tRNAdb.blast <- function(blastSeq, database = c("DNA",  "RNA"),
                                 origin = c("allothers", "plastid", "mitochondrial"),
                                 dbURL = TRNA_DB_URL, verbose = FALSE){
@@ -240,30 +224,6 @@ import.tRNAdb <- function(organism = "", strain = "", taxonomyID = "",
   res <- .get_trna_db_result(args = args, dbURL = dbURL, dbFunction = "Search",
                              verbose = verbose)
   return(.convert_tRNAdb_result_to_GRanges(res))
-}
-
-#' @rdname import.tRNAdb
-#' @export
-import.mttRNAdb <- function(organism = "",  strain = "",  taxonomyID = "",
-                            aminoacids = "", anticodons = "", sequences = list(),
-                            structures = list(), reference = "", comment = "",
-                            pubmed = "", genes = "", dbURL = TRNA_DB_URL_MT,
-                            verbose = FALSE){
-  import.tRNAdb(organism = organism,
-                strain = strain,
-                taxonomyID = taxonomyID,
-                aminoacids = aminoacids,
-                anticodons = anticodons,
-                sequences = sequences,
-                structures = structures,
-                reference = reference,
-                comment = comment,
-                pubmed = pubmed,
-                genes = genes,
-                database = NA_character_,
-                origin = NA_character_,
-                dbURL = dbURL,
-                verbose = verbose)
 }
 
 # helper function --------------------------------------------------------------

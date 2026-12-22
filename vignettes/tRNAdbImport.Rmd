@@ -60,14 +60,13 @@ gr <- import.tRNAdb.id(tdbID = gr[gr$tRNA_type == "Phe",][1L]$tRNAdb_ID)
 gr <- import.tRNAdb.blast(blastSeq = gr$tRNA_seq)
 ```
 ```{r}
-# accessing mtRNAdb
 # get the mitochrondrial tRNA for Alanine in Bos taurus
-gr <- import.mttRNAdb(organism = "Bos taurus", 
-                      aminoacids = "Ala")
+#gr <- import.mttRNAdb(organism = "Bos taurus", 
+#                      aminoacids = "Ala")
 ```
 ```{r eval=FALSE}
 # get one mitochrondrial tRNA in Bos taurus. 
-gr <- import.mttRNAdb.id(mtdbID = gr[1L]$tRNAdb_ID)
+#gr <- import.mttRNAdb.id(mtdbID = gr[1L]$tRNAdb_ID)
 ```
 ```{r}
 # check that the result has the appropriate columns

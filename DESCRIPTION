@@ -1,7 +1,7 @@
 Package: tRNAdbImport
 Title: Importing from tRNAdb and mitotRNAdb as GRanges objects
-Version: 1.27.0
-Date: 2024-01-13
+Version: 1.27.1
+Date: 2026-12-22
 Authors@R: person("Felix G.M.", 
                   "Ernst", 
                   email = "felix.gm.ernst@outlook.com", 
@@ -47,5 +47,5 @@ Collate:
     'tRNAdbImport-open.R'
     'utils.R'
 VignetteBuilder: knitr
-RoxygenNote: 7.2.3
 BugReports: https://github.com/FelixErnst/tRNAdbImport/issues
+Config/roxygen2/version: 8.1.2

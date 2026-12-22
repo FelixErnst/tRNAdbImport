@@ -2,7 +2,7 @@
 NULL
 
 #' @name open_tdbID
-#' @aliases open_tdbID open_mtdbID
+#' @aliases open_tdbID
 #' 
 #' @title Open a tRNA db entry in a browser
 #' 
@@ -12,7 +12,6 @@ NULL
 #' the entry right away without a session ID. open twice upon first use.
 #'
 #' @param tdbID a tRNA db
-#' @param mtdbID a mtRNA db
 #' @param dbURL the URL for the tRNAdb
 #' 
 #' @return opens a window in a default browser for tRNAdb entry selected
@@ -25,7 +24,6 @@ NULL
 #' @examples
 #' if(interactive()){
 #'   open_tdbID("tdbD00000785")
-#'   open_mtdbID("mtdbD00000907")
 #' }
 open_tdbID <- function(tdbID, dbURL = TRNA_DB_URL){
   utils::browseURL(
@@ -33,13 +31,4 @@ open_tdbID <- function(tdbID, dbURL = TRNA_DB_URL){
       httr2::url_parse(
         paste0(dbURL, "DataOutput/Result?ID=",
                tdbID))))
-}
-#' @rdname open_tdbID
-#' @export
-open_mtdbID <- function(mtdbID, dbURL = TRNA_DB_URL_MT){
-  utils::browseURL(
-    httr2::url_build(
-      httr2::url_parse(
-        paste0(dbURL, "DataOutput/Result?ID=",
-               mtdbID))))
 }

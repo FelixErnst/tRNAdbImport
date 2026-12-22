@@ -64,10 +64,6 @@ test_that("tRNAdbImport:",{
     "GCGGATTTAGCTCAGTTGGGAGAGCGCCAGACTGAAGATCTGGAGGTCCTGTGTTCGATCCACAGAATTCGCA")
   expect_true(istRNAdbGRanges(gr))
   expect_equal(names(S4Vectors::metadata(mcols(gr))),"BLAST")
-  gr <- import.mttRNAdb(organism = "Bos taurus", aminoacids = c("Phe","Ala"))
-  expect_true(istRNAdbGRanges(gr))
-  gr <- import.mttRNAdb.id(mtdbID = "mtdbD00000900")
-  expect_true(istRNAdbGRanges(gr))
   gr <- import.tRNAdb(organism = "Saccharomyces cerevisiae", anticodons = c("GAA","CAT"))
   expect_true(istRNAdbGRanges(gr))
   # verbose output
