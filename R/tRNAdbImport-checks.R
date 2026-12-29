@@ -16,8 +16,8 @@ NULL
 #' 
 #' @examples 
 #' gr <- import.tRNAdb(organism = "Saccharomyces cerevisiae",
-#'               aminoacids = c("Phe","Ala"),
-#'               anticodons = c("GAA"))
+#'                     amino_acid = c("Phe","Ala"),
+#'                     anticodon = c("GAA"))
 #' istRNAdbGRanges(gr)
 NULL
 #' @rdname istRNAdbGRanges

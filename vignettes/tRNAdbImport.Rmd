@@ -49,24 +49,25 @@ library(tRNAdbImport)
 # accessing tRNAdb
 # tRNA from yeast for Alanine and Phenylalanine
 gr <- import.tRNAdb(organism = "Saccharomyces cerevisiae",
-                    aminoacids = c("Phe","Ala"))
+                    amino_acid = c("Phe","Ala"))
 ```
 ```{r eval=FALSE}
 # get a Phenylalanine tRNA from yeast
-gr <- import.tRNAdb.id(tdbID = gr[gr$tRNA_type == "Phe",][1L]$tRNAdb_ID)
+gr <- import.tRNAdb(trnadb_id = gr[gr$tRNA_type == "Phe",][1L]$tRNAdb_id)
 ```
 ```{r eval=FALSE}
 # find the same tRNA via blast
-gr <- import.tRNAdb.blast(blastSeq = gr$tRNA_seq)
+gr <- import.tRNAdb(sequence = gr$tRNA_seq)
 ```
 ```{r}
 # get the mitochrondrial tRNA for Alanine in Bos taurus
-#gr <- import.mttRNAdb(organism = "Bos taurus", 
-#                      aminoacids = "Ala")
+gr <- import.tRNAdb(database = "mttrna",
+                    organism = "Bos taurus",
+                    amino_acid = "Ala")
 ```
-```{r eval=FALSE}
+```{r}
 # get one mitochrondrial tRNA in Bos taurus. 
-#gr <- import.mttRNAdb.id(mtdbID = gr[1L]$tRNAdb_ID)
+gr <- import.tRNAdb(trnadb_id = gr[1L]$tRNAdb_id )
 ```
 ```{r}
 # check that the result has the appropriate columns
@@ -84,8 +85,8 @@ class to store the sequences correctly with all information intact.
 
 ```{r eval=FALSE}
 gr <- import.tRNAdb(organism = "Saccharomyces cerevisiae",
-                    aminoacids = c("Phe","Ala"),
-                    database = "RNA")
+                    amino_acid = c("Phe","Ala"),
+                    database = c("trna_rna", "mttrna_rna"))
 gr$tRNA_seq
 ```
 

@@ -1,37 +1,41 @@
 #' @include tRNAdbImport.R
+#' @include tRNAdbImport-arguments.R
 NULL
 
 #' @name import.tRNAdb
-#' @aliases import.tRNAdb import.tRNAdb.id import.tRNAdb.blast tRNAdb2GFF
+#' @aliases import.tRNAdb tRNAdb2GFF
 #' 
 #' @title Importing information from the tRNA db as GRanges object
 #' 
 #' @description
-#' title
+#' Import tRNA information from the tRNA db based on a search using the provided
+#' arguments. Form more information visit
+#' \url{https://tdb.bioinf.uni-leipzig.de/docs/}.
 #'
+#' @param database "trna", "mttrna" for DNA sequences and "trna_rna" and 
+#' "mttrna_rna" for RNA sequences
 #' @param organism a organism name as a character string 
-#' @param strain a strain information as a character string
-#' @param taxonomyID organism and strain information as a taxonom ID
-#' @param aminoacids a character vector of amino acids as a three letter code 
-#' @param anticodons a character vector of anticodon sequences 
-#' @param sequences a named (1-15) list of sequences, which are used for the
+#' @param organism_synonym_search Treat \code{organism} as potential synonym?
+#' Either \code{TRUE} or \code{FALSE}.
+#' @param clade organism and strain information as a taxonomy identifier such
+#' as \code{Hominidae}.
+#' @param ncbi_id Organism and strain information as NCBI Taxonomy ID
+#' @param amino_acid a character vector of amino acid 3-letter identifiers 
+#' @param anticodon a character vector of anticodon sequences 
+#' @param sequence a named (1-15) list of sequences, which are used for the
 #' search
-#' @param structures a named (1-15) list of structures, which are used for the
+#' @param structure a named (1-15) list of structures, which are used for the
 #' search. Please use the \code{\(\)} or \code{><} dot bracket annotation.
-#' @param reference a reference as a character string
-#' @param comment a comment as a character string
-#' @param pubmed a pubmed ID
-#' @param genes a gene name as a character string
-#' @param tdbID a tRNAdb ID 
-#' @param mtdbID a mtRNAdb ID 
-#' @param blastSeq a sequence to use for a blast search
-#' @param database "RNA" or "DNA"
-#' @param origin one ore more of "plastid", "mitochondrial" or "allothers"
-#' @param dbURL the URL of the tRNA db
+#' @param reference Other reference identifier, such as GenBank identifiers
+#' @param trnadb_id a tRNAdb ID 
+#' @param sprinzl_id a mtRNAdb ID 
+#' @param dbURL the URL of the tRNA db. This does not need to be changed, but
+#' can be if the URL ever changes.
 #' @param verbose whether to report verbose information from the httr2 calls
 #' @param input a GRanges object which passes the \code{istRNAdbGRanges} check
-#'
-#' @return a GRanges object containing the information from the tRNA db
+#' 
+#' @return a \code{GRanges} object containing the information from the tRNA db 
+#'   or the \code{httr2_error}
 #' 
 #' @importFrom Biostrings DNAStringSet
 #' @importFrom S4Vectors DataFrame metadata metadata<-
@@ -41,197 +45,74 @@ NULL
 #'
 #' @examples
 #' import.tRNAdb(organism = "Saccharomyces cerevisiae",
-#'               aminoacids = c("Phe","Ala"))
-#' import.tRNAdb.id(tdbID = "tdbD00000785")
-#' import.tRNAdb.blast(blastSeq =
-#' "GCGGATTTAGCTCAGTTGGGAGAGCGCCAGACTGAAGATCTGGAGGTCCTGTGTTCGATCCACAGAATTCGCA")
-#' #import.mttRNAdb(organism = "Bos taurus",
-#' #                aminoacids = c("Phe","Ala"))
-#' #import.mttRNAdb.id(mtdbID = "mtdbD00000900")
+#'               amino_acid = c("Phe","Ala"))
+#' import.tRNAdb(trnadb_id = "tdbD00000785")
+#' # Retrieves a mitochondrial tRNA only 
+#' import.tRNAdb(database = "mttrna",
+#'               organism = "Bos taurus",
+#'               amino_acid = c("Phe","Ala"))
+#' # Retrieves a mitochondrial tRNA based on the ID
+#' import.tRNAdb(trnadb_id = "mtdbD00000900")
 NULL
 
 #' @rdname import.tRNAdb
 #' @export
-TRNA_DB_URL <- "https://tdb.bioinf.uni-leipzig.de/"
-
-.assemble_args_for_tRNA_db_search <- 
-function(organism, strain, taxonomyID, aminoacids, anticodons, sequences,
-       structures, reference, comment, pubmed, genes, tdbID, blastSequence,
-       database, origin){
-  # base values
-  args <- list(search = 0)
-  #
-  if(!missing(origin) && length(origin) == 1L && !is.na(origin) && origin != ""){
-    args[TRNA_DB_ORIGIN[names(TRNA_DB_ORIGIN) %in% origin]] <- "on"
-  }
-  #
-  if(!missing(database) && length(database) == 1L && !is.na(database) && 
-     database != ""){
-    args[["database"]] <- database
-  }
-  #
-  if(!missing(organism) && length(organism) == 1L && !is.na(organism) && 
-     organism != ""){
-    args[["org"]] <- organism
-  }
-  #
-  if(!missing(strain) && length(strain) == 1L && !is.na(strain) && 
-     strain != ""){
-    args[["strain"]] <- strain
-  }
-  #
-  if(!missing(taxonomyID) && length(taxonomyID) == 1L && !is.na(taxonomyID) && 
-     taxonomyID != ""){
-    args[["TAX_ID"]] <- taxonomyID
-  }
-  #
-  if(!missing(aminoacids) && all(!is.na(aminoacids)) && all(aminoacids != "")){
-    aminoacids <- as.list(aminoacids)
-    names(aminoacids) <- rep("aminoacid",length(aminoacids))
-    args <- append(args,
-                   aminoacids)
-  }
-  #
-  if(!missing(anticodons) && all(!is.na(anticodons)) && all(anticodons != "")){
-    args[["antis"]] <- paste(anticodons,collapse = ",")
-  }
-  #
-  if(!missing(reference) && length(reference) == 1L && !is.na(reference) && 
-     reference != ""){
-    args[["ref"]] <- reference
-  }
-  #
-  if(!missing(comment) && length(comment) == 1L && !is.na(comment) && 
-     comment != ""){
-    args[["comment"]] <- comment
-  }
-  #
-  if(!missing(pubmed) && all(!is.na(pubmed)) && all(pubmed != "")){
-    args[["pubmed"]] <- pubmed
-  }
-  #
-  if(!missing(genes) && all(!is.na(genes)) && all(genes != "")){
-    args[["gen"]] <- genes
-  }
-  #
-  if(!missing(tdbID) && all(!is.na(tdbID)) && all(tdbID != "")){
-    args[["searchID"]] <- tdbID
-  }
-  #
-  if(!missing(blastSequence) && all(!is.na(blastSequence)) && 
-     all(blastSequence != "")){
-    args[["sequence"]] <- blastSequence
-  }
-  #
-  args
-}
-
-#' @rdname import.tRNAdb
-#' @export
-import.tRNAdb.id <- function(tdbID, database = c("DNA", "RNA"),
-                             origin = c("allothers", "plastid", "mitochondrial"),
-                             dbURL = TRNA_DB_URL, verbose = FALSE){
-  # input check
-  if(!.is_a_bool(verbose)){
-    stop("'verbose' must be TRUE or FALSE")
-  }
-  if(!.is_non_empty_character(tdbID)){
-    stop("'tdbID' must contain only non empty character values.")
-  }
-  database <- match.arg(database[1], c(TRNA_DB_TYPE,NA_character_))
-  origin <- match.arg(origin[1], c(names(TRNA_DB_ORIGIN),NA_character_))
-  # assemble arguments
-  args <- .assemble_args_for_tRNA_db_search(tdbID = tdbID,
-                                            database = database,
-                                            origin = origin)
-  args[["submit"]] <- "search ID"
-  # get result and return as GRanges
-  res <- .get_trna_db_result(args = args, dbURL = dbURL, dbFunction = "Search",
-                             verbose = verbose)
-  return(.convert_tRNAdb_result_to_GRanges(res))
-}
-
-#' @rdname import.tRNAdb
-#' @export
-import.tRNAdb.blast <- function(blastSeq, database = c("DNA",  "RNA"),
-                                origin = c("allothers", "plastid", "mitochondrial"),
-                                dbURL = TRNA_DB_URL, verbose = FALSE){
-  # input check
-  if(!.is_a_bool(verbose)){
-    stop("'verbose' must be TRUE or FALSE")
-  }
-  blastSeq <- as.character(blastSeq) # in case it is a single DNAString*
-  if(!.is_non_empty_string(blastSeq)){
-    stop("'blastSeq' must be a single non empty character value.")
-  }
-  database <- match.arg(database[1], c(TRNA_DB_TYPE,NA_character_))
-  origin <- match.arg(origin[1], c(names(TRNA_DB_ORIGIN),NA_character_))
-  # assemble arguments
-  args <- .assemble_args_for_tRNA_db_search(blastSequence = blastSeq,
-                                            database = database,
-                                            origin = origin)
-  args[["submit"]] <- "BLAST"
-  args <- args[c("database",
-                 "search",
-                 "sequence",
-                 "submit")]
-  # get result and return as GRanges
-  res <- .get_trna_db_result(args = args, dbURL = dbURL, dbFunction = "Blast",
-                             verbose = verbose)
-  return(.convert_tRNAdb_result_to_GRanges(res))
-}
-
-#' @rdname import.tRNAdb
-#' @export
-import.tRNAdb <- function(organism = "", strain = "", taxonomyID = "",
-                          aminoacids = "", anticodons = "",  sequences = list(),
-                          structures = list(), reference = "",  comment  = "",
-                          pubmed = "", genes = "",  database = c("DNA", "RNA"),
-                          origin = c("allothers", "plastid", "mitochondrial"),
-                          dbURL = TRNA_DB_URL, verbose = FALSE){
+import.tRNAdb <- function(database = c("trna", "mttrna", "trna_rna", "mttrna_rna"),
+                          organism = "",
+                          organism_synonym_search = TRUE,
+                          clade = "",
+                          ncbi_id = "",
+                          amino_acid = c(),
+                          anticodon = c(),
+                          sequence = list(),
+                          structure = list(),
+                          reference = "",
+                          trnadb_id = c(),
+                          sprinzl_id = "",
+                          dbURL = TRNA_DB_URL,
+                          verbose = FALSE){
   # input check
   if(!.is_a_bool(verbose)){
     stop("'verbose' must be TRUE or FALSE")
   }
   .checkValueValidity(
-    aminoacids, 
+    amino_acid, 
     c(Biostrings::AMINO_ACID_CODE[names(Biostrings::AMINO_ACID_CODE) %in% 
                                     unique(Biostrings::GENETIC_CODE)],
       "Pyr",
       "Sec",
       "Ini",
       ""))
-  .checkValueValidity(anticodons, c(names(Biostrings::GENETIC_CODE),
+  .checkValueValidity(anticodon, c(names(Biostrings::GENETIC_CODE),
                                     ""))
-  database <- match.arg(database[1], c(TRNA_DB_TYPE,NA_character_))
-  origin <- match.arg(origin[1], c(names(TRNA_DB_ORIGIN),NA_character_))
   # assemble arguments
-  args <- .assemble_args_for_tRNA_db_search(organism = organism,
-                                            strain = strain,
-                                            taxonomyID = taxonomyID,
-                                            aminoacids = aminoacids,
-                                            anticodons = anticodons,
-                                            sequences = sequences,
-                                            structures = structures,
+  args <- .assemble_args_for_tRNA_db_search(database = database,
+                                            organism = organism,
+                                            organism_synonym_search = organism_synonym_search,
+                                            clade = clade,
+                                            ncbi_id = ncbi_id,
+                                            amino_acid = amino_acid,
+                                            anticodon = anticodon,
+                                            sequence = sequence,
+                                            structure = structure,
                                             reference = reference,
-                                            comment  = comment,
-                                            pubmed = pubmed,
-                                            genes = genes,
-                                            database = database,
-                                            origin = origin)
-  args[["submit"]] <- "search database"
+                                            trnadb_id  = trnadb_id,
+                                            sprinzl_id)
   # get result and return as GRanges
-  res <- .get_trna_db_result(args = args, dbURL = dbURL, dbFunction = "Search",
-                             verbose = verbose)
+  res <- .get_trna_db_result(dbURL = dbURL, args = args, verbose = verbose)
   return(.convert_tRNAdb_result_to_GRanges(res))
 }
 
 # helper function --------------------------------------------------------------
 
 # convert results from the tRNA db into a GRanges object
-.convert_tRNAdb_result_to_GRanges <- function(df){
+.convert_tRNAdb_result_to_GRanges <- function(res){
+  # If error return directly
+  if(!is(res,"DFrame") && httr2::resp_is_error(res)){
+    return(res)
+  }
   # convert to DataFrame is not already present
-  df <- S4Vectors::DataFrame(df)
+  df <- S4Vectors::DataFrame(res)
   # if empty result return empty GRanges
   if(nrow(df) == 0L){
     return(GenomicRanges::GRanges())
@@ -239,24 +120,16 @@ import.tRNAdb <- function(organism = "", strain = "", taxonomyID = "",
   # 
   names(df$tRNA_seq) <- df$tRNAdb_ID
   names(df$tRNA_str) <- df$tRNAdb_ID
-  # construct a valid StringSet object
-  df <- .sanitize_sequences(df)
   gr <- GenomicRanges::GRanges(
-    seqnames = df$tRNAdb_ID,
+    seqnames = df$tRNAdb_id,
     ranges = IRanges::IRanges(start = rep(1,nrow(df)),
-                              end = width(df$tRNA_seq)),
+                              end = df$tRNA_length),
     strand = "*",
     df)
   gr
 }
 
 # extracting information from search list --------------------------------------
-
-
-.handle_trna_db_connection_error <- function(res){
-  
-  
-}
 
 .get_verbose <- function(verbose){
   if(verbose){
@@ -268,243 +141,161 @@ import.tRNAdb <- function(organism = "", strain = "", taxonomyID = "",
 
 #' @importFrom httr2 request req_method req_body_form req_error req_perform 
 #'    url_build
-.get_trna_db <- function(url, body = list(), verbose){
+.connect_to_trna_db <- function(url, method, body = list(), verbose){
   req <- httr2::request(httr2::url_build(url))
-  req <- httr2::req_method(req, "POST")
-  req <- do.call(httr2::req_body_form, c(list(req),body))
+  req <- httr2::req_method(req, method)
+  body$page_size <- 100L
+  req <- httr2::req_body_json(req, data = body)
   req <- httr2::req_error(req)
-  res <- try(do.call(httr2::req_perform, 
-                     list(req, verbosity = .get_verbose(verbose))), 
-             silent = TRUE)
-  if(is(res,"try-error")){
-    if(verbose){
-      warning(res, call. = FALSE)
-    } else {
-      warning("tRNAdb Server seems to be not available.", call. = FALSE)
-    }
-    return(httr2::response(status_code = 503L, 
-                           url = httr2::url_build(url), 
-                           method = "POST",
-                           headers = c("Content-Type: text/html")))
-  }
+  req <- httr2::req_throttle(req, capacity = 1L, fill_time_s = 1L)
+  
+  res <- tryCatch({
+      httr2::req_perform(req, verbosity = .get_verbose(verbose))
+    },
+    httr2_failure = function(cnd) {
+      print(cnd, backtrace=FALSE)
+    },
+    httr2_error = function(cnd) {
+      print(cnd, backtrace=FALSE)
+    })
   res
 }
 
 # get main result and establish session
-.get_trna_db_list <- function(dbURL, dbFunction, args, verbose){
-  dbURL$path <- paste0(dbURL$path, "DataOutput/",  dbFunction)
-  .get_trna_db(url = dbURL,
-               body = args,
-               verbose = verbose)
+.query_trna_db <- function(dbURL, path, args, verbose){
+  method <- TRNA_DB_API_METHODS[stringr::str_detect(path,names(TRNA_DB_API_METHODS))]
+  method <- method[order(nchar(names(method)),decreasing = TRUE)][1L]
+  dbURL$path <- paste0(dbURL$path, path)
+  .connect_to_trna_db(url = dbURL,
+                      method = method,
+                      body = args,
+                      verbose = verbose)
 }
 
-.get_trna_db_list_page <- function(dbURL, i, verbose){
-  dbURL$path <- paste0(dbURL$path, "DataOutput/Result")
-  .get_trna_db(url = dbURL,
-               body = list(position = i),
-               verbose = verbose)
+.get_trna_db_page_requests <- function(i, req){
+  req$body$data$page_offset <- i
+  req
 }
 
-.get_trna_db_list_sequences <- function(dbURL, verbose){
-  dbURL$path <- paste0(dbURL$path, "DataOutput/Tools")
-  .get_trna_db(url = dbURL,
-               body = list("allnormalchecked" = "on",
-                           "function" = "fastastruct",
-                           "sel" = ""),
-               verbose = verbose)
-}
-
-#' @importFrom httr2 resp_body_html
-#' @importFrom xml2 xml_text xml_find_all
-.get_trna_db_list_blast <- function(res, dbFunction, verbose){
-  blastRes <- ""
-  if(dbFunction == "Blast"){
-    blastRes <- xml2::xml_text(xml2::xml_find_all(
-      httr2::resp_body_html(res), './/tt'))
-    if(verbose){
-      message(blastRes)
-    }
-  }
-  blastRes
-}
-
-#' @importFrom httr2 url_parse
-.get_trna_db_result_detailpage <- function(dbURL, id, verbose){
-  dbURL$path <- paste0(dbURL$path, "DataOutput/Result")
-  dbURL$query <- list(ID = id)
-  .get_trna_db(dbURL,
-               verbose = verbose)
+.get_trna_db_result_page <- function(res) {
+  json <- httr2::resp_body_json(res)
+  .extract_data_frame_page(json)
 }
 
 #' @importFrom httr2 resp_body_html url_parse resp_is_error
 #' @importFrom IRanges CharacterList
-.get_trna_db_result <- function(args, dbURL, dbFunction = c("Search","Blast"),
-                                verbose){
+.get_trna_db_result <- function(args, dbURL, verbose){
+  # parse the db URL
   dbURL <- httr2::url_parse(dbURL)
-  dbFunction <- match.arg(dbFunction)
   # get main result and establish session
-  res <- .get_trna_db_list(dbURL, dbFunction, args, verbose)
+  res <- .query_trna_db(dbURL, path = "api", args = args, verbose = verbose)
   if(httr2::resp_is_error(res)){
-    return(S4Vectors::DataFrame())
+    return(res)
   }
-  # output blast results if BLAST search
-  blastRes <- .get_trna_db_list_blast(res, dbFunction, verbose)
-  # check result length
-  pageNumbers <- .extract_page_numbers(httr2::resp_body_html(res))
-  if(length(pageNumbers) == 0){
-    stop("No results found.",
-         call. = FALSE)
-  }
+  # number of pages
+  pages <- .extract_pages(res)
   # get all pages of results
-  df <- lapply(pageNumbers,
-               function(i){
-                 page <- .get_trna_db_list_page(dbURL, i, verbose)
-                 .extract_data_frame_from_xml_per_page(httr2::resp_body_html(page))
-               })
-  df <- do.call(rbind,df)
-  df <- df[order(df$tRNAdb_ID),]
-  # get sequence and structure information
-  sequences <- .get_trna_db_list_sequences(dbURL, verbose)
-  sequences <- .extract_tRNAdb_sequences(httr2::resp_body_html(sequences), df)
-  sequences <- sequences[order(sequences$tRNAdb_ID),]
-  # get detail pages
-  detailpages <- lapply(df$tRNAdb_ID,
-                        function(id){
-                          details <- 
-                            .get_trna_db_result_detailpage(dbURL, id, verbose)
-                          .extract_tRNAdb_details_information(id, httr2::resp_body_html(details))
-                        })
-  detailpages <- do.call(rbind, detailpages)
-  # make sure results match
-  if(!all(sequences$tRNAdb_ID == df$tRNAdb_ID)){
-    stop("Function 'fastastruct' returned unmatching list of tRNAdb entries.",
-         "\nReason: unmatching tRNAdb ids.",
-         call. = FALSE)
+  if(pages == 0){
+    rlang::abort("No results found.",
+                 trace = FALSE,
+                 use_cli_format = TRUE)
+  } else if(pages > 1) {
+    page_reqs <- lapply(seq_len(pages-1L), .get_trna_db_page_requests, res$request)
+    page_results <- httr2::req_perform_parallel(page_reqs)
+    suppressWarnings(df <- lapply(c(list(res),page_results), 
+                                  .get_trna_db_result_page))
+    df <- do.call(rbind,df)
+  } else {
+    df <- .get_trna_db_result_page(res)
   }
-  if(!all(sequences$tRNA_type == df$tRNA_type)){
-    stop("Function 'fastastruct' returned unmatching list of tRNAdb entries.",
-         "\nReason: unmatching tRNA types.",
-         call. = FALSE)
-  }
-  if(!all(detailpages$tRNAdb_ID == df$tRNAdb_ID)){
-    stop("Details page returned unmatching list of tRNAdb entries.",
-         "\nReason: unmatching tRNA ids.",
-         call. = FALSE)
-  }
-  # merge results
-  df$tRNAdb_organism <- sequences$tRNAdb_organism
-  df$tRNAdb_strain <- sequences$tRNAdb_strain
-  df$tRNAdb_taxonomyID <- sequences$tRNAdb_taxonomyID
-  df$tRNA_anticodon <- sequences$tRNA_anticodon
-  df$tRNA_seq <- sequences$tRNA_seq
-  df$tRNA_str <- sequences$tRNA_str
-  df$tRNA_CCA.end <- sequences$tRNA_CCA.end
-  df$tRNAdb_reference <- IRanges::CharacterList(as.list(detailpages$reference))
-  df$tRNAdb_pmid <- IRanges::CharacterList(as.list(detailpages$pmid))
-  # add additional info
-  df$no <- seq_len(nrow(df))
-  df$tRNA_length <- nchar(df$tRNA_seq)
-  # order columns
-  colOrder <- c("no",
-                "tRNA_length",
-                "tRNA_type",
-                "tRNA_anticodon",
-                "tRNA_seq",
-                "tRNA_str",
-                "tRNA_CCA.end",
-                "tRNAdb",
-                "tRNAdb_ID",
-                "tRNAdb_organism",
-                "tRNAdb_strain",
-                "tRNAdb_taxonomyID",
-                "tRNAdb_verified",
-                "tRNAdb_reference",
-                "tRNAdb_pmid")
-  df <- df[,c(colOrder,
-              colnames(df)[!(colnames(df) %in% colOrder)])]
-  # save metadata
-  df <- S4Vectors::DataFrame(df)
-  if(dbFunction == "Blast"){
-    S4Vectors::metadata(df)$BLAST <- blastRes
-  }
+  # order and return
+  df <- df[order(df$tRNAdb_id),]
   df
 }
 
-# html parsing -----------------------------------------------------------------
+# json parsing -----------------------------------------------------------------
 
-#' @importFrom xml2 xml_attr xml_find_all
-.extract_page_numbers <- function(xml){
-  ans <- unique(xml2::xml_attr(xml2::xml_find_all(
-    xml,
-    './/td[@class="querynavtd"]//select[@name="position"]//option'),
-    "value"))
-  ans
+.extract_pages <- function(res){
+  json <- httr2::resp_body_json(res)
+  json$total_results %/% json$page_size + 
+    as.numeric((json$total_results %% json$page_size) > 0)
 }
 
-#' @importFrom xml2 xml_attr xml_find_all
-.extract_data_frame_from_xml_per_page <- function(xml){
-  ids <- xml2::xml_attr(xml2::xml_find_all(
-    xml,
-    './/tr[@class="listtabletd"]//input[@type="checkbox"][@name="selection"]'),
-    "value")
-  dbType <- xml2::xml_attr(xml2::xml_find_all(
-    xml,
-    './/tr[@class="listtabletd"]//td[2]'),
-    "class")
-  if(any(dbType %in% c("GRAY","gray"))){
-    dbType[dbType %in% c("GRAY","gray")] <- "MT"
-  }
-  aminoacid <- as.character(xml2::xml_find_all(
-    xml,
-    './/tr[@class="listtabletd"]//span[@class="aminoacid"]/text()'))
-  organism <- as.character(xml2::xml_find_all(
-    xml,
-    './/tr[@class="listtabletd"]//td[3]//span[@class="middle"]//a/text()'))
-  strain <- vapply(stringr::str_split(organism," "),
-                   function(s){
-                     if(length(s) < 3){
-                       return("")
-                     }
-                     paste(s[3:length(s)],collapse = " ")
-                   },
-                   character(1))
-  strain[stringr::str_detect(strain,"\\.\\.\\.")] <- ""
-  organism <- lapply(stringr::str_split(organism,","),"[",1)
-  organism <- vapply(stringr::str_split(organism," "),
-                     function(s){
-                       paste(s[c(1,2)],collapse = " ")
-                     },
-                     character(1))
-  verified <- xml2::xml_attr(xml2::xml_find_all(
-    xml,
-    './/tr[@class="listtabletd"]//td[2]//img'),
-    "title")
-  verified <- unname(TRNA_DB_VERIFIED[match(verified, names(TRNA_DB_VERIFIED))])
-  ans <- DataFrame(tRNAdb_ID = ids,
-                   tRNAdb = toupper(dbType),
-                   tRNA_type = aminoacid,
-                   tRNAdb_organism = unlist(organism),
-                   tRNAdb_strain = unlist(strain),
-                   tRNAdb_verified = verified)
-  ans
-}
-
-#' @importFrom xml2 xml_text xml_find_all
-.extract_tRNAdb_details_information <- function(id, xml){
-  reference <- ""
-  pmid <- ""
-  keys <- xml2::xml_text(xml2::xml_find_all(xml, '//table[@class="entrytable"][1]//div'))
-  refkey <- which(grepl("Reference",keys))
-  pmidkey <- which(grepl("PubMed ID",keys))
-  if(length(refkey)){
-    reference <- trimws(keys[refkey+1L])
-  }
-  if(length(pmidkey)){
-    pmid <- trimws(keys[pmidkey+1L])
-  }
-  ans <- DataFrame(tRNAdb_ID = id,
-                   reference = reference,
-                   pmid = pmid)
+#' @importFrom purrr map_depth
+.extract_data_frame_page <- function(json){
+  
+  id <- lapply(json$results,"[[",
+               "id")
+  trnadb_id <- lapply(json$results,"[[",
+                      "trnadb_id")
+  sprinzl_id <- lapply(json$results,"[[",
+                       "sprinzl_id")
+  database <- lapply(json$results,"[[",
+                     "database")
+  amino_acid <- lapply(json$results,"[[",
+                       "amino_acid")
+  anticodon <- lapply(json$results,"[[",
+                      "anticodon")
+  sequence <- lapply(json$results,"[[",
+                     "sequence")
+  structure <- lapply(json$results,"[[",
+                      "structure")
+  aligned_sequence <- lapply(json$results,"[[",
+                             "aligned_sequence")
+  aligned_structure <- lapply(json$results,"[[",
+                              "aligned_structure")
+  annotated_sequence <- lapply(json$results,"[[",
+                                "annotated_sequence")
+  annotated_structure <- lapply(json$results,"[[",
+                                "annotated_structure")
+  annotated_aligned_sequence <- lapply(json$results,"[[",
+                                       "annotated_aligned_sequence")
+  annotated_aligned_structure <- lapply(json$results,"[[",
+                                        "annotated_aligned_structure")
+  taxon_embl_code <- lapply(json$results,"[[",
+                            "taxon_embl_code")
+  taxon_id <- lapply(json$results,"[[",
+                     "taxon_id")
+  taxon_name <- lapply(json$results,"[[",
+                       "taxon_name")
+  taxon_synonyms <- lapply(json$results,"[[",
+                           "taxon_synonyms")
+  parent_clades <- lapply(json$results,"[[",
+                          "database")
+  reference <- lapply(json$results,"[[",
+                      "reference")
+  tRNAdb_version <- lapply(json$results,"[[",
+                           "tRNAdb_version")
+  version_details <- lapply(json$results,"[[",
+                            "version_details")
+  
+  ans <- list(no = id,
+              tRNAdb_id = trnadb_id,
+              tRNAdb_sprinzl_id = sprinzl_id,
+              tRNAdb_database = database,
+              tRNA_length = rep_len(list(""), length(trnadb_id)),
+              tRNA_type = amino_acid,
+              tRNA_anticodon = anticodon,
+              tRNA_seq = sequence,
+              tRNA_str = structure,
+              tRNA_CCA.end = rep_len(list(""), length(trnadb_id)),
+              tRNAdb_algnd_seq = aligned_sequence,
+              tRNAdb_algnd_str = aligned_structure,
+              tRNAdb_annttd_seq = annotated_sequence,
+              tRNAdb_annttd_str = annotated_structure,
+              tRNAdb_aligned_annttd_seq = annotated_aligned_sequence,
+              tRNAdb_aligned_annttd_str = annotated_aligned_structure,
+              tRNAdb_taxon_embl_code =  taxon_embl_code,
+              tRNAdb_taxon_id =  taxon_id,
+              tRNAdb_taxon_name =  taxon_name,
+              tRNAdb_taxon_synonyms =  taxon_synonyms,
+              tRNAdb_parent_clades =  parent_clades,
+              tRNAdb_reference =  reference,
+              tRNAdb_version =  tRNAdb_version,
+              tRNAdb_version_details =  version_details)
+  ans <- purrr::map_depth(ans, 2, ~ifelse(is.null(.x), "", .x) )
+  ans <- DataFrame(lapply(ans,unlist))
+  ans <- .format_tRNAdb_sequences(ans)
   ans
 }
 
@@ -516,7 +307,10 @@ import.tRNAdb <- function(organism = "", strain = "", taxonomyID = "",
            stringr::str_locate_all(x, chr)
          })
 }
-.sanitize_structures <- function(ids,str){
+
+#' @importFrom rlang warn
+.sanitize_structures <- function(df){
+  str <- df$tRNA_str
   open <- .pos_letters(str,Structstrings::STRUCTURE_OPEN_CHR)
   close <- .pos_letters(str,Structstrings::STRUCTURE_CLOSE_CHR)
   lengthOpen <- lapply(open,function(z){lengths(z)})
@@ -528,12 +322,14 @@ import.tRNAdb <- function(organism = "", strain = "", taxonomyID = "",
     })
   f <- unique(unlist(lengthMatch))
   if(length(f) > 0L){
-    warning("Result from the tRNAdb contain invalid dot bracket annotation.\n",
-            "The following tRNAdb ids contain the invalid structure ",
-            "information: '",
-            paste(ids[f],
-                  collapse = "', '"),
-            "'")
+    rlang::warn(
+      paste0(
+      "Result from the tRNAdb contain invalid dot bracket annotation.\n",
+      "The following tRNAdb ids contain the invalid structure ",
+      "information: '",
+      paste(df$tRNAdb_id[f],
+            collapse = "', '"),
+      "'"))
     strLengths <- unlist(lapply(str[f], width))
     newStr <- unlist(lapply(strLengths,
                             function(len){
@@ -543,11 +339,15 @@ import.tRNAdb <- function(organism = "", strain = "", taxonomyID = "",
   }
   # this checks for validity
   str <- Structstrings::DotBracketStringSet(str)
+  str
 }
+
 .sanitize_sequences <- function(df){
   seqs <- df$tRNA_seq
-  f_dna <- which(df$tRNAdb == "DNA")
-  f_rna <- which(df$tRNAdb == "RNA" | df$tRNAdb == "MT")
+  f_dna <- which(df$tRNAdb_database == "tRNA_DNA" | 
+                   df$tRNAdb_database == "mt-tRNA_DNA")
+  f_rna <- which(df$tRNAdb_database == "tRNA_RNA" | 
+                   df$tRNAdb_database == "mt-tRNA_RNA")
   seq_dna <- seqs[f_dna]
   seq_rna <- seqs[f_rna]
   if(length(seq_dna) > 0){
@@ -584,21 +384,22 @@ import.tRNAdb <- function(organism = "", strain = "", taxonomyID = "",
   if(!is.null(seq_dna) &
      !is.null(seq_rna) &
      class(seq_rna) != class(seq_dna)){
-    stop("Something went wrong.")
+    rlang::abort(
+      paste0("Sequences sanitaization didn't succeed. Please report with ",
+             "working example."))
   }
   seqs <- list(seq_dna,seq_rna) 
   seqs <- do.call(c,
                   seqs[!vapply(seqs,is.null,logical(1))])
   seqs <- seqs[c(f_dna,f_rna)]
-  df$tRNA_seq <- seqs
-  df
+  seqs
 }
 
 
 # extract trna db information --------------------------------------------------
 
-.has_CCA_end <- function(structures){
-  strList <- getBasePairing(structures)
+.has_CCA_end <- function(strs){
+  strList <- getBasePairing(strs)
   vapply(strList,
          function(str){
            end <- max(str$pos)
@@ -608,27 +409,21 @@ import.tRNAdb <- function(organism = "", strain = "", taxonomyID = "",
          logical(1))
 }
 
-.extract_tRNAdb_sequences <- function(input,
-                                        df){
-  input <- stringr::str_split(input,"\n")[[1]]
-  input <- split(input[seq_len(length(input)-1)],
-                 rep(c(1,2,3),(length(input)-1)/3))
-  input[[1]] <- strsplit(input[[1]],"\\|")
-  ids <- gsub(">","",vapply(input[[1]],"[",character(1),1))
-  aminoacid <- vapply(input[[1]],"[",character(1),4)
-  anticodon <- vapply(input[[1]],"[",character(1),5)
-  taxonomyID <- vapply(input[[1]],"[",character(1),3)
-  organism <- df$tRNAdb_organism
-  strain <- df$tRNAdb_strain
-  seq <- input[[2]]
-  str <- gsub("\\(",">",gsub("\\)","<",input[[3]]))
-  if(any(stringr::str_detect(seq,"_") & df$tRNA_db != "RNA")){
-    warning("Unknown character \"_\" detected in the tRNA sequences. They ",
-            "will be removed.",
-            call. = FALSE)
+#' @importFrom rlang warn abort
+.format_tRNAdb_sequences <- function(df){
+  # format some dot bracket misformats
+  df$tRNA_str <- gsub("\\(",">",gsub("\\)","<",df$tRNA_str))
+  # remove the underscore entries in sequence data
+  seq <- df$tRNA_seq
+  str <- df$tRNA_str
+  if(any(stringr::str_detect(seq,"_") & 
+         !(df$tRNAdb_database %in% c("tRNA_RNA","mt-tRNA_RNA")))){
+    rlang::warn(paste0(
+      "Unknown character \"_\" detected in the tRNA sequences. They will be ",
+      "removed."))
     pos <- stringr::str_locate_all(seq,"_")
     f <- vapply(pos, function(p){nrow(p) > 0},logical(1))
-    seq[f] <- unlist(mapply(
+    df$tRNA_seq[f] <- unlist(mapply(
       function(s,p){
         p2 <- c(0,as.numeric(as.character(p)),nchar(s)+1)
         p <- split(p2, rep(seq_len(nrow(p)+1),nrow(p)))
@@ -641,7 +436,7 @@ import.tRNAdb <- function(organism = "", strain = "", taxonomyID = "",
       seq[f],
       pos[f],
       SIMPLIFY = FALSE))
-    str[f] <- unlist(mapply(
+    df$tRNA_str[f] <- unlist(mapply(
       function(s,p){
         p2 <- c(0,as.numeric(as.character(p)),nchar(s)+1)
         p <- split(p2, rep(seq_len(nrow(p)+1),nrow(p)))
@@ -657,30 +452,31 @@ import.tRNAdb <- function(organism = "", strain = "", taxonomyID = "",
   }
   # sanity check for matching sequence and structure length
   if(!all(vapply(seq,nchar,double(1)) == vapply(str,nchar,double(1)))){
-    stop("Sequence and structure length do not match for some case:\n",
-         "\nSequences:\n",
-         paste(seq[vapply(seq,nchar,double(1)) != vapply(str,nchar,double(1))],
-               collapse = "\n"),
-         "\nStructures:\n",
-         paste(str[vapply(seq,nchar,double(1)) != vapply(str,nchar,double(1))],
-               collapse = "\n"))
+    rlang::abort(
+      paste0("Sequence and structure length do not match for some case:\n",
+             "\nSequences:\n",
+             paste(seq[vapply(seq,nchar,double(1)) != vapply(str,nchar,double(1))],
+                   collapse = "\n"),
+             "\nStructures:\n",
+             paste(str[vapply(seq,nchar,double(1)) != vapply(str,nchar,double(1))],
+                   collapse = "\n")))
   }
+  rm(seq)
+  rm(str)
   # since apparently not all dot bracket annotations are valid, we have to 
   # catch them. .sanitize_structures removes invalid structures. the
   # result is now valid.
-  str <- .sanitize_structures(ids,str) # not it is a DotBracketStringSet
-  cca <- .has_CCA_end(str)
-  # create result as data.frame
-  ans <- DataFrame(tRNAdb_ID = ids,
-                   tRNA_type = aminoacid,
-                   tRNA_anticodon = anticodon,
-                   tRNAdb_organism = organism,
-                   tRNAdb_strain = strain,
-                   tRNAdb_taxonomyID = taxonomyID,
-                   tRNA_seq = seq,
-                   tRNA_str = str,
-                   tRNA_CCA.end = cca)
-  ans
+  df$tRNA_seq <- .sanitize_sequences(df) 
+  df$tRNA_str <- .sanitize_structures(df) 
+  df$tRNA_length <- width(df$tRNA_seq)
+  df$tRNA_CCA.end <- .has_CCA_end(df$tRNA_str)
+  df$tRNAdb_algnd_seq = BStringSet(df$tRNAdb_algnd_seq)
+  df$tRNAdb_algnd_str = BStringSet(df$tRNAdb_algnd_str)
+  df$tRNAdb_annttd_seq = BStringSet(df$tRNAdb_annttd_seq)
+  df$tRNAdb_annttd_str = BStringSet(df$tRNAdb_annttd_str)
+  df$tRNAdb_aligned_annttd_seq = BStringSet(df$tRNAdb_aligned_annttd_seq)
+  df$tRNAdb_aligned_annttd_str = BStringSet(df$tRNAdb_aligned_annttd_str)
+  df
 }
 
 # convert result to GFF format compatible result
@@ -695,7 +491,7 @@ tRNAdb2GFF <- function(input) {
     as.character(S4Vectors::mcols(tRNAdb)$tRNA_seq)
   S4Vectors::mcols(tRNAdb)$tRNA_str <- 
     as.character(S4Vectors::mcols(tRNAdb)$tRNA_str)
-  S4Vectors::mcols(tRNAdb)$ID <- S4Vectors::mcols(tRNAdb)$tRNAdb_ID
+  S4Vectors::mcols(tRNAdb)$ID <- S4Vectors::mcols(tRNAdb)$tRNAdb_id
   S4Vectors::mcols(tRNAdb)$type <- "tRNA"
   S4Vectors::mcols(tRNAdb)$type <- 
     as.factor(S4Vectors::mcols(tRNAdb)$type)
@@ -726,3 +522,28 @@ tRNAdb2GFF <- function(input) {
                 "ID"))])
   return(tRNAdb)
 }
+
+#' .get_tRNAdb_tax_tree <- function(res){
+#'   json <- httr2::resp_body_json(res)
+#'   
+#' }
+#' 
+#' 
+#' #' @rdname import.tRNAdb
+#' #' @export
+#' import.tRNAdb.taxonomy <- function(dbURL = TRNA_DB_URL,
+#'                                    verbose = FALSE){
+#'   browser()
+#'   # input check
+#'   if(!.is_a_bool(verbose)){
+#'     stop("'verbose' must be TRUE or FALSE")
+#'   }
+#'   # parse the db URL
+#'   dbURL <- httr2::url_parse(dbURL)
+#'   # get main result and establish session
+#'   res <- .query_trna_db(dbURL, path = "get_tax_tree", args = list(), verbose = verbose)
+#'   if(httr2::resp_is_error(res)){
+#'     return(res)
+#'   }
+#'   .get_tRNAdb_tax_tree(res)
+#' }

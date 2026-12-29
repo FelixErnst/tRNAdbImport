@@ -26,9 +26,24 @@ NULL
 #'   open_tdbID("tdbD00000785")
 #' }
 open_tdbID <- function(tdbID, dbURL = TRNA_DB_URL){
+  # check input
+  if(length(tdbID) != 1L || !is.character(tdbID)){
+    rlang::abort("'tdbID' needs to be a single character value.")
+  }
+  #
+  db <- "trna"
+  prefix <- "tdb"
+  seqtype <- "D"
+  if(stringr::str_detect(tdbID,"^m")){
+    db <- paste0("mt",db)
+    prefix <- paste0("m",prefix)
+  }
+  if(stringr::str_detect(tdbID,paste0("^",prefix,"R"))){
+    seqtype <- "R"
+  }
+  id <- sub("^0+","",stringr::str_replace(tdbID, paste0(prefix,seqtype),""))
   utils::browseURL(
     httr2::url_build(
       httr2::url_parse(
-        paste0(dbURL, "DataOutput/Result?ID=",
-               tdbID))))
+        paste0(dbURL, "results/",db,"/",id))))
 }

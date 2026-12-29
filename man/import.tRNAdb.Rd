@@ -2,44 +2,22 @@
 % Please edit documentation in R/tRNAdbImport-import.R
 \name{import.tRNAdb}
 \alias{import.tRNAdb}
-\alias{import.tRNAdb.id}
-\alias{import.tRNAdb.blast}
 \alias{tRNAdb2GFF}
-\alias{TRNA_DB_URL}
 \title{Importing information from the tRNA db as GRanges object}
 \usage{
-TRNA_DB_URL
-
-import.tRNAdb.id(
-  tdbID,
-  database = c("DNA", "RNA"),
-  origin = c("allothers", "plastid", "mitochondrial"),
-  dbURL = TRNA_DB_URL,
-  verbose = FALSE
-)
-
-import.tRNAdb.blast(
-  blastSeq,
-  database = c("DNA", "RNA"),
-  origin = c("allothers", "plastid", "mitochondrial"),
-  dbURL = TRNA_DB_URL,
-  verbose = FALSE
-)
-
 import.tRNAdb(
+  database = c("trna", "mttrna", "trna_rna", "mttrna_rna"),
   organism = "",
-  strain = "",
-  taxonomyID = "",
-  aminoacids = "",
-  anticodons = "",
-  sequences = list(),
-  structures = list(),
+  organism_synonym_search = TRUE,
+  clade = "",
+  ncbi_id = "",
+  amino_acid = c(),
+  anticodon = c(),
+  sequence = list(),
+  structure = list(),
   reference = "",
-  comment = "",
-  pubmed = "",
-  genes = "",
-  database = c("DNA", "RNA"),
-  origin = c("allothers", "plastid", "mitochondrial"),
+  trnadb_id = c(),
+  sprinzl_id = "",
   dbURL = TRNA_DB_URL,
   verbose = FALSE
 )
@@ -47,59 +25,59 @@ import.tRNAdb(
 tRNAdb2GFF(input)
 }
 \arguments{
-\item{tdbID}{a tRNAdb ID}
-
-\item{database}{"RNA" or "DNA"}
-
-\item{origin}{one ore more of "plastid", "mitochondrial" or "allothers"}
-
-\item{dbURL}{the URL of the tRNA db}
-
-\item{verbose}{whether to report verbose information from the httr2 calls}
-
-\item{blastSeq}{a sequence to use for a blast search}
+\item{database}{"trna", "mttrna" for DNA sequences and "trna_rna" and 
+"mttrna_rna" for RNA sequences}
 
 \item{organism}{a organism name as a character string}
 
-\item{strain}{a strain information as a character string}
+\item{organism_synonym_search}{Treat \code{organism} as potential synonym?
+Either \code{TRUE} or \code{FALSE}.}
 
-\item{taxonomyID}{organism and strain information as a taxonom ID}
+\item{clade}{organism and strain information as a taxonomy identifier such
+as \code{Hominidae}.}
 
-\item{aminoacids}{a character vector of amino acids as a three letter code}
+\item{ncbi_id}{Organism and strain information as NCBI Taxonomy ID}
 
-\item{anticodons}{a character vector of anticodon sequences}
+\item{amino_acid}{a character vector of amino acid 3-letter identifiers}
 
-\item{sequences}{a named (1-15) list of sequences, which are used for the
+\item{anticodon}{a character vector of anticodon sequences}
+
+\item{sequence}{a named (1-15) list of sequences, which are used for the
 search}
 
-\item{structures}{a named (1-15) list of structures, which are used for the
+\item{structure}{a named (1-15) list of structures, which are used for the
 search. Please use the \code{\(\)} or \code{><} dot bracket annotation.}
 
-\item{reference}{a reference as a character string}
+\item{reference}{Other reference identifier, such as GenBank identifiers}
 
-\item{comment}{a comment as a character string}
+\item{trnadb_id}{a tRNAdb ID}
 
-\item{pubmed}{a pubmed ID}
+\item{sprinzl_id}{a mtRNAdb ID}
 
-\item{genes}{a gene name as a character string}
+\item{dbURL}{the URL of the tRNA db. This does not need to be changed, but
+can be if the URL ever changes.}
+
+\item{verbose}{whether to report verbose information from the httr2 calls}
 
 \item{input}{a GRanges object which passes the \code{istRNAdbGRanges} check}
-
-\item{mtdbID}{a mtRNAdb ID}
 }
 \value{
-a GRanges object containing the information from the tRNA db
+a \code{GRanges} object containing the information from the tRNA db 
+  or the \code{httr2_error}
 }
 \description{
-title
+Import tRNA information from the tRNA db based on a search using the provided
+arguments. Form more information visit
+\url{https://tdb.bioinf.uni-leipzig.de/docs/}.
 }
 \examples{
 import.tRNAdb(organism = "Saccharomyces cerevisiae",
-              aminoacids = c("Phe","Ala"))
-import.tRNAdb.id(tdbID = "tdbD00000785")
-import.tRNAdb.blast(blastSeq =
-"GCGGATTTAGCTCAGTTGGGAGAGCGCCAGACTGAAGATCTGGAGGTCCTGTGTTCGATCCACAGAATTCGCA")
-#import.mttRNAdb(organism = "Bos taurus",
-#                aminoacids = c("Phe","Ala"))
-#import.mttRNAdb.id(mtdbID = "mtdbD00000900")
+              amino_acid = c("Phe","Ala"))
+import.tRNAdb(trnadb_id = "tdbD00000785")
+# Retrieves a mitochondrial tRNA only 
+import.tRNAdb(database = "mttrna",
+              organism = "Bos taurus",
+              amino_acid = c("Phe","Ala"))
+# Retrieves a mitochondrial tRNA based on the ID
+import.tRNAdb(trnadb_id = "mtdbD00000900")
 }

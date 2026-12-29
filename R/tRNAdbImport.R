@@ -35,22 +35,47 @@ NULL
 #' @import tRNA
 NULL
 
+#' @rdname tRNAdbImport
+#' @export
+TRNA_DB_URL <- "https://tdb.bioinf.uni-leipzig.de/"
+
 # constants --------------------------------------------------------------------
 
 TRNA_DB_VERIFIED <- c("verified sequence" = TRUE,
                       "unverified sequence" = FALSE,
                       "not verifiable sequence" = NA)
-TRNA_DB_TYPE <- c("RNA","DNA")
-TRNA_DB_ORIGIN <- c("plastid" = "chloro",
-                    "mitochondrial" = "mito",
-                    "allothers" = "allothers")
+TRNA_DB_TYPE <- c("trna","mttrna","trna_rna","mttrna_rna")
 
-TRNADB_FEATURES <- c(
+TRNADB_FEATURES <- unique(c(
   tRNA:::TRNA_FEATURES,
-  "tRNAdb_ID",
-  "tRNAdb",
-  "tRNAdb_organism",
-  "tRNAdb_strain",
-  "tRNAdb_taxonomyID",
-  "tRNAdb_verified"
-)
+  "tRNAdb_id",
+  "tRNAdb_sprinzl_id",
+  "tRNAdb_database",
+  "tRNA_length",
+  "tRNA_type",
+  "tRNA_anticodon",
+  "tRNA_seq",
+  "tRNA_str",
+  "tRNA_CCA.end",
+  "tRNAdb_algnd_seq",
+  "tRNAdb_algnd_str",
+  "tRNAdb_annttd_seq",
+  "tRNAdb_annttd_str",
+  "tRNAdb_aligned_annttd_seq",
+  "tRNAdb_aligned_annttd_str",
+  "tRNAdb_taxon_embl_code",
+  "tRNAdb_taxon_id",
+  "tRNAdb_taxon_name",
+  "tRNAdb_taxon_synonyms",
+  "tRNAdb_parent_clades",
+  "tRNAdb_reference",
+  "tRNAdb_version",
+  "tRNAdb_version_details"
+))
+
+TRNA_DB_API_METHODS <- c("api" = "POST",
+                         "get_entry" = "POST",
+                         "export" = "POST",
+                         "export/status" = "GET",
+                         "export/download" = "GET",
+                         "get_tax_tree" = "GET")

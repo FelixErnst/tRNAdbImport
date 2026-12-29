@@ -1,7 +1,7 @@
 Package: tRNAdbImport
 Title: Importing from tRNAdb and mitotRNAdb as GRanges objects
-Version: 1.27.1
-Date: 2026-12-22
+Version: 1.27.2
+Date: 2026-12-29
 Authors@R: person("Felix G.M.", 
                   "Ernst", 
                   email = "felix.gm.ernst@outlook.com", 
@@ -26,7 +26,10 @@ Imports:
     Biostrings,
     stringr,
     httr2,
-    xml2,
+    cli,
+    fs,
+    purrr,
+    rlang,
     S4Vectors,
     methods,
     IRanges,
@@ -42,7 +45,9 @@ Suggests:
 Collate:
     'tRNAdbImport.R'
     'AllGenerics.R'
+    'tRNAdbImport-arguments.R'
     'tRNAdbImport-checks.R'
+    'tRNAdbImport-export.R'
     'tRNAdbImport-import.R'
     'tRNAdbImport-open.R'
     'utils.R'

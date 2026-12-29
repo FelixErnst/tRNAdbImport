@@ -2,7 +2,11 @@
 % Please edit documentation in R/tRNAdbImport.R
 \name{tRNAdbImport}
 \alias{tRNAdbImport}
+\alias{TRNA_DB_URL}
 \title{tRNAdbImport: Importing from to tRNAdb and mitotRNAdb as GRanges}
+\usage{
+TRNA_DB_URL
+}
 \description{
 The tRNAdb (Jühling et al. 2009) is a compilation of tRNA 
 sequences and tRNA genes. It is a follow up version of the database of 
