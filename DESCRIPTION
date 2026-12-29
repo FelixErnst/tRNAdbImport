@@ -1,6 +1,6 @@
 Package: tRNAdbImport
 Title: Importing from tRNAdb and mitotRNAdb as GRanges objects
-Version: 1.27.2
+Version: 1.33.2
 Date: 2026-12-29
 Authors@R: person("Felix G.M.", 
                   "Ernst", 
